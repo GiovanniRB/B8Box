@@ -489,6 +489,9 @@ async function onRateClick() {
             document.getElementById('btn-add-to-playlist').classList.remove('d-none');
             document.getElementById('rating-album-id').value = currentAlbumId;
             syncObsessionButton();
+            // as faixas acabaram de ser gravadas no banco: carrega os ids delas
+            // (sem isso o "Adicionar à playlist" só funcionava recarregando a página)
+            await loadTracks();
         } catch (err) {
             console.error(err);
             alert('Não foi possível importar o álbum: ' + err.message);
