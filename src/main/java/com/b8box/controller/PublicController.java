@@ -43,13 +43,13 @@ public class PublicController {
         return feedService.getRecentReviews(currentUserIdOrNull());
     }
 
-    // Avaliações mais curtidas dos últimos 30 dias
+    // Avaliações mais curtidas de todos os tempos
     @GetMapping("/reviews/popular")
     public List<FeedItemDTO> getPopularReviews() {
         return feedService.getPopularReviews(currentUserIdOrNull());
     }
 
-    // Álbuns mais avaliados dos últimos 30 dias
+    // Álbuns mais avaliados de todos os tempos
     @GetMapping("/albums/popular")
     public List<PopularAlbumDTO> getPopularAlbums() {
         return feedService.getPopularAlbums();

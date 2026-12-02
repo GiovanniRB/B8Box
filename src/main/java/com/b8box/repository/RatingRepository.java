@@ -7,7 +7,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -29,10 +28,10 @@ public interface RatingRepository extends JpaRepository<Rating, Long> {
     // Home: últimas avaliações de álbuns de qualquer usuário.
     List<Rating> findTop20ByAlbumIsNotNullOrderByCreatedAtDesc();
 
-    // Home: álbuns mais avaliados desde uma data (empate: maior média).
+    // Home: álbuns mais avaliados de todos os tempos (empate: maior média).
     // Cada linha: [albumId (Long), quantidade (Long), média (Double)].
     @Query("select r.album.id, count(r), avg(r.score) from Rating r " +
-           "where r.album is not null and r.createdAt >= :since " +
+           "where r.album is not null " +
            "group by r.album.id order by count(r) desc, avg(r.score) desc")
-    List<Object[]> findMostRatedAlbumsSince(@Param("since") LocalDateTime since, Pageable pageable);
+    List<Object[]> findMostRatedAlbums(Pageable pageable);
 }

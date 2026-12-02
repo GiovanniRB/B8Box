@@ -18,8 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,8 +33,6 @@ public class FeedService {
     public static final int FEED_LIMIT = 50;
     public static final int HOME_LIMIT = 20;
     public static final int POPULAR_ALBUMS_LIMIT = 12;
-    public static final int POPULAR_DAYS = 30;
-    private static final LocalDateTime ALL_TIME = LocalDateTime.of(2000, 1, 1, 0, 0);
 
     @Autowired
     private FollowRepository followRepository;
@@ -103,17 +99,12 @@ public class FeedService {
     }
 
     /**
-     * Avaliações mais curtidas: primeiro as dos últimos POPULAR_DAYS dias;
-     * se não chegar a HOME_LIMIT, completa com as mais curtidas de sempre
-     * (para a home não ficar vazia num site com pouco movimento).
+     * Avaliações mais curtidas de todos os tempos (empate: a mais recente).
      */
     @Transactional(readOnly = true)
     public List<FeedItemDTO> getPopularReviews(Long meId) {
-        PageRequest top = PageRequest.of(0, HOME_LIMIT);
-        List<Long> ids = recentFirst(
-                ratingLikeRepository.findMostLikedRatingsSince(popularSince(), top),
-                ratingLikeRepository.findMostLikedRatingsSince(ALL_TIME, top),
-                HOME_LIMIT);
+        List<Long> ids = ratingLikeRepository.findMostLikedRatings(PageRequest.of(0, HOME_LIMIT))
+                .stream().map(row -> (Long) row[0]).collect(Collectors.toList());
 
         // findAllById não garante a ordem: reordena pela ordem da consulta
         Map<Long, Rating> byId = ratingRepository.findAllById(ids).stream()
@@ -123,52 +114,26 @@ public class FeedService {
     }
 
     /**
-     * Álbuns mais avaliados: primeiro os dos últimos POPULAR_DAYS dias, depois
-     * completa com os mais avaliados de sempre. A quantidade e a média
-     * mostradas são sempre as totais do álbum.
+     * Álbuns mais avaliados de todos os tempos (empate: maior média), com a
+     * quantidade e a média totais de cada álbum.
      */
     @Transactional(readOnly = true)
     public List<PopularAlbumDTO> getPopularAlbums() {
-        PageRequest top = PageRequest.of(0, POPULAR_ALBUMS_LIMIT);
-        List<Object[]> periodRows = ratingRepository.findMostRatedAlbumsSince(popularSince(), top);
-        List<Object[]> allTimeRows = ratingRepository.findMostRatedAlbumsSince(ALL_TIME, top);
-        List<Long> ids = recentFirst(periodRows, allTimeRows, POPULAR_ALBUMS_LIMIT);
-
-        // totais por álbum (se um álbum do período não estiver no top de
-        // sempre, fica com os números do período)
-        Map<Long, Object[]> stats = new HashMap<>();
-        for (Object[] row : periodRows) stats.put((Long) row[0], row);
-        for (Object[] row : allTimeRows) stats.put((Long) row[0], row);
+        List<Object[]> rows = ratingRepository.findMostRatedAlbums(PageRequest.of(0, POPULAR_ALBUMS_LIMIT));
+        List<Long> ids = rows.stream().map(row -> (Long) row[0]).collect(Collectors.toList());
 
         Map<Long, Album> byId = albumRepository.findAllById(ids).stream()
                 .collect(Collectors.toMap(Album::getId, a -> a));
 
         List<PopularAlbumDTO> result = new ArrayList<>();
-        for (Long id : ids) {
-            Album a = byId.get(id);
+        for (Object[] row : rows) {
+            Album a = byId.get((Long) row[0]);
             if (a == null) continue;
-            Object[] row = stats.get(id);
             long count = ((Number) row[1]).longValue();
             Double avg = row[2] != null ? ((Number) row[2]).doubleValue() : null;
             result.add(new PopularAlbumDTO(a, count, avg));
         }
         return result;
-    }
-
-    // Ids (coluna 0) do período primeiro, depois os de sempre que ainda não
-    // apareceram, no máximo `limit`.
-    private List<Long> recentFirst(List<Object[]> periodRows, List<Object[]> allTimeRows, int limit) {
-        Set<Long> ids = new LinkedHashSet<>();
-        for (Object[] row : periodRows) ids.add((Long) row[0]);
-        for (Object[] row : allTimeRows) {
-            if (ids.size() >= limit) break;
-            ids.add((Long) row[0]);
-        }
-        return ids.stream().limit(limit).collect(Collectors.toList());
-    }
-
-    private LocalDateTime popularSince() {
-        return LocalDateTime.now().minusDays(POPULAR_DAYS);
     }
 
     // Converte avaliações em itens já com curtidas e comentários, usando três
