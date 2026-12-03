@@ -364,7 +364,7 @@ function ensureCreatePlaylistModal() {
                             </div>
                             <div class="mb-3">
                                 <label class="form-label" for="new-playlist-description">Descrição</label>
-                                <textarea class="form-control" id="new-playlist-description" rows="2"></textarea>
+                                <textarea class="form-control" id="new-playlist-description" rows="2" maxlength="500"></textarea>
                             </div>
                             <div class="form-check">
                                 <input type="checkbox" class="form-check-input" id="new-playlist-public">
@@ -420,9 +420,7 @@ async function submitCreatePlaylist(e) {
             body: JSON.stringify({ title, description, isPublic })
         });
         if (!response.ok) {
-            let msg = 'Erro ao criar playlist';
-            try { const data = await response.json(); msg = data.message || msg; } catch (_) {}
-            throw new Error(msg);
+            throw new Error(await B8.forumErrorMessage(response));
         }
 
         bootstrap.Modal.getOrCreateInstance(document.getElementById('createPlaylistModal')).hide();

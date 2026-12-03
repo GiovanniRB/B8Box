@@ -28,6 +28,8 @@ public final class InputValidator {
     public static final int MAX_COMMENT_LENGTH = 500;
     public static final int MAX_GENRES = 5;
     public static final int MAX_GENRE_LENGTH = 30;
+    public static final int MAX_PLAYLIST_TITLE_LENGTH = 100;
+    public static final int MAX_PLAYLIST_DESCRIPTION_LENGTH = 500;
 
     // Gênero: letras (com acento), números, espaço e & / ' . + -
     // (cobre "Hip-Hop", "R&B", "Rock 'n' Roll", "Lo-fi", "MPB").
@@ -77,6 +79,20 @@ public final class InputValidator {
         }
         if (text.length() > MAX_COMMENT_LENGTH) {
             return "❌ O comentário pode ter no máximo " + MAX_COMMENT_LENGTH + " caracteres.";
+        }
+        return null;
+    }
+
+    // Título e descrição já chegam sem espaços nas pontas (o controller faz o trim)
+    public static String validatePlaylist(String title, String description) {
+        if (title == null || title.isEmpty()) {
+            return "❌ O título é obrigatório.";
+        }
+        if (title.length() > MAX_PLAYLIST_TITLE_LENGTH) {
+            return "❌ O título pode ter no máximo " + MAX_PLAYLIST_TITLE_LENGTH + " caracteres.";
+        }
+        if (description != null && description.length() > MAX_PLAYLIST_DESCRIPTION_LENGTH) {
+            return "❌ A descrição pode ter no máximo " + MAX_PLAYLIST_DESCRIPTION_LENGTH + " caracteres.";
         }
         return null;
     }

@@ -9,6 +9,7 @@ import com.b8box.repository.MusicRepository;
 import com.b8box.repository.PlaylistItemRepository;
 import com.b8box.repository.PlaylistRepository;
 import com.b8box.repository.UserRepository;
+import com.b8box.util.InputValidator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -133,9 +134,18 @@ public class PlaylistController {
     public ResponseEntity<?> createPlaylist(@RequestBody Playlist playlistRequest) {
         User user = getAuthenticatedUser();
 
+        // O servidor valida título e descrição (antes só o formulário validava,
+        // e quem chamasse a API direto conseguia criar playlist sem título).
+        String title = trimOrNull(playlistRequest.getTitle());
+        String description = trimOrNull(playlistRequest.getDescription());
+        String error = InputValidator.validatePlaylist(title, description);
+        if (error != null) {
+            return ResponseEntity.badRequest().body(error);
+        }
+
         Playlist playlist = new Playlist();
-        playlist.setTitle(playlistRequest.getTitle());
-        playlist.setDescription(playlistRequest.getDescription());
+        playlist.setTitle(title);
+        playlist.setDescription(description);
         playlist.setIsPublic(playlistRequest.getIsPublic() != null && playlistRequest.getIsPublic());
         playlist.setUser(user);
         playlist.setCreatedAt(java.time.LocalDateTime.now());
@@ -159,13 +169,24 @@ public class PlaylistController {
                     .body("❌ Você não tem permissão para alterar esta playlist!");
         }
 
-        playlist.setTitle(playlistRequest.getTitle());
-        playlist.setDescription(playlistRequest.getDescription());
+        String title = trimOrNull(playlistRequest.getTitle());
+        String description = trimOrNull(playlistRequest.getDescription());
+        String error = InputValidator.validatePlaylist(title, description);
+        if (error != null) {
+            return ResponseEntity.badRequest().body(error);
+        }
+
+        playlist.setTitle(title);
+        playlist.setDescription(description);
         playlist.setIsPublic(playlistRequest.getIsPublic() != null && playlistRequest.getIsPublic());
         playlist.setUpdatedAt(java.time.LocalDateTime.now());
 
         Playlist updated = playlistRepository.save(playlist);
         return ResponseEntity.ok(updated);
+    }
+
+    private static String trimOrNull(String value) {
+        return value == null ? null : value.trim();
     }
 
     // ============================================================

@@ -293,7 +293,7 @@ async function savePlaylist() {
             headers: authHeaders(),
             body: JSON.stringify({ title, description, isPublic })
         });
-        if (!res.ok) throw new Error('Falha ao salvar playlist');
+        if (!res.ok) throw new Error(await B8.forumErrorMessage(res));
         // MUDOU: o PUT devolve a playlist sem os campos de dono (isOwner,
         // ownerId, ownerUsername), então mesclamos com o que já tínhamos
         // em vez de substituir — senão os botões sumiriam depois de salvar.
@@ -303,7 +303,7 @@ async function savePlaylist() {
         hideEditForm();
     } catch (err) {
         console.error(err);
-        alert('Não foi possível salvar as alterações.');
+        alert('Não foi possível salvar as alterações: ' + err.message);
     }
 }
 
